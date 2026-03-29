@@ -6,13 +6,12 @@ const router = express.Router()
 
 router.get('/products',productC.getAllProducts)
 router.get('/products/pdtypes', productC.getAllPdTypes);
-router.get('/products/brands', productC.getAllBrands);
 router.get('/products/featured', productC.getFeaturedProducts); 
-router.get('/products/:id',productC.getProductById)
-router.post('/products',authenticateToken , isAdmin,productC.AddNewProduct)
-router.delete('/products/:id',authenticateToken , isAdmin,productC.deleteProduct)
-router.get('/products/brands/:id',productC.getProductByBrandId)
+router.post('/products', authenticateToken, isAdmin, productC.uploadImageMiddleware, productC.AddNewProduct)
 router.get('/products/search/:id',productC.getSearchProduct)
+router.get('/products/:id',productC.getProductById)
+router.delete('/products/:id',authenticateToken , isAdmin,productC.deleteProduct)
+
 router.put('/products/:id', authenticateToken, isAdmin,productC.uploadImageMiddleware, productC.editProduct)
 
 

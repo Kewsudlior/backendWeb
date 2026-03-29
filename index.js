@@ -1,6 +1,5 @@
 import express from "express"
 import bodyParser from "body-parser"
-import dotenv from 'dotenv'
 import cors from "cors"
 import cookieParser from "cookie-parser"
 import productRoute from "./routes/productRoute.js"
@@ -10,7 +9,6 @@ import swaggerUI from "swagger-ui-express"
 import yaml from "yaml"
 import fs from "fs"
 
-dotenv.config()
 const app = express()
 const port = process.env.PORT
 
