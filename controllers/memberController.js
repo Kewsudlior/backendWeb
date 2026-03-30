@@ -10,14 +10,14 @@ const profileStorage = multer.diskStorage({
         cb(null, 'img_mem');
     },
     filename: function (req, file, cb) {
-        const filename = `${req.member.memEmail}.jpg`; 
+        const filename = `${req.member.memEmail}.jpg`;
         cb(null, filename);
     }
 });
 
 export const uploadProfileImageMiddleware = multer({ storage: profileStorage }).single('file');
 
-export async function NewMember(req,res) {
+export async function NewMember(req, res) {
     console.log(`POST /members is Requested`);
     const { memEmail, memName, password } = req.body;
 
@@ -60,92 +60,99 @@ export async function NewMember(req,res) {
     }
 }
 
-export async function LoginMember(req,res) {
+export async function LoginMember(req, res) {
     console.log(`POST /loginMembers is Requested`)
     const bodyData = req.body
-    try{
+    try {
         if (!bodyData.loginName || !bodyData.password) {
-            return res.json({message: `ERROR: loginName and password is Required`})
+            return res.json({ message: `ERROR: loginName and password is Required` })
         }
-        
+
         const result = await database.query({
             text: `SELECT * FROM members WHERE "memEmail" = $1 OR "memName" = $1`,
             values: [req.body.loginName]
         })
 
         if (result.rowCount == 0) {
-            return res.json({message: `Login Fail`, login:false})
+            return res.json({ message: `Login Fail`, login: false })
         }
 
         const loginOk = await bcrypt.compare(req.body.password, result.rows[0].memHash)
-        
-        if(loginOk){
+
+        if (loginOk) {
             const theuser = {
                 memEmail: result.rows[0].memEmail,
                 memName: result.rows[0].memName,
                 dutyId: result.rows[0].dutyId
             }
             const secret_key = process.env.SECRET_KEY
-            const token = jwt.sign(theuser, secret_key, {expiresIn:'1h'})
-            
+            const token = jwt.sign(theuser, secret_key, { expiresIn: '1h' })
+
             res.cookie('token', token, {
-                httpOnly: true, 
+                httpOnly: true,
                 secure: true,
-                sameSite: 'strict' 
+                sameSite: 'strict'
             })
 
-            res.json({message: `Login Success`, login:true, user: theuser ,token: token})
+            res.json({ message: `Login Success`, login: true, user: theuser, token: token })
         } else {
-            res.json({message: `Login Fail`, login:false})
+            res.json({ message: `Login Fail`, login: false })
         }
     }
-    catch(err){
+    catch (err) {
         return res.json({
             message: err.message
         })
     }
 }
 
-export async function getMember(req,res) {
+// แก้เป็น
+export async function getMember(req, res) {
     console.log(`GET /getMember is Requested`)
     const token = req.cookies.token
-    if(!token)
-        return res.json({message: `No member`,login:false})
-    try{
+    if (!token)
+        return res.json({ message: `No member`, login: false })
+    try {
         const secret_key = process.env.SECRET_KEY
-        const member = jwt.verify(token,secret_key)
-        console.log(member)
+        const decoded = jwt.verify(token, secret_key)
+
+        const result = await database.query({
+            text: `SELECT "memEmail","memName","dutyId" FROM members WHERE "memEmail" = $1`,
+            values: [decoded.memEmail]
+        })
+
+        if (result.rowCount === 0)
+            return res.json({ message: `Member not found`, login: false })
+
+        const member = result.rows[0]
         return res.json({
             memEmail: member.memEmail,
             memName: member.memName,
             dutyId: member.dutyId,
-            login:true
+            login: true
         })
     }
-    catch(err){
-        console.log(member)
-        return res.json({
-            message: `The information was falsified.`,login:false
-        })
+    catch (err) {
+        return res.json({ message: `The information was falsified.`, login: false })
     }
 }
 
-export async function editRole(req,res) {
+export async function editRole(req, res) {
     console.log(`PUT /members/role is Requested to change member role`);
-    
-    const { memEmail, dutyId } = req.body; 
+
+    const { memEmail, dutyId } = req.body;
 
     if (!memEmail || !dutyId) {
-        return res.status(400).json({ 
-            message: 'Missing memEmail or new dutyId in request body.' 
+        return res.status(400).json({
+            message: 'Missing memEmail or new dutyId in request body.'
         });
     }
     if (dutyId !== 'admin' && dutyId !== 'member') {
-        return res.status(400).json({ 
-            message: 'Invalid dutyId. Must be "admin" or "member".' 
+        return res.status(400).json({
+            message: 'Invalid dutyId. Must be "admin" or "member".'
         });
     }
-    
+
     try {
         const strQry = `UPDATE members
                         SET "dutyId" = $1
@@ -155,11 +162,11 @@ export async function editRole(req,res) {
         const result = await database.query(strQry, [dutyId, memEmail]);
 
         if (result.rowCount === 0) {
-            return res.status(404).json({ 
-                message: `Member with email ${memEmail} not found.` 
+            return res.status(404).json({
+                message: `Member with email ${memEmail} not found.`
             });
         }
-        
+
         const updatedMember = result.rows[0];
         return res.status(200).json({
             message: `Role for member ${updatedMember.memEmail} updated successfully to ${updatedMember.dutyId}.`,
@@ -169,7 +176,7 @@ export async function editRole(req,res) {
             }
         });
 
-    } catch(err) {
+    } catch (err) {
         console.error("Error in editRole:", err);
         return res.status(500).json({
             message: 'An error occurred while updating the member role.',
@@ -178,7 +185,7 @@ export async function editRole(req,res) {
     }
 }
 
-export async function editProfile(req,res) {
+export async function editProfile(req, res) {
     const { memEmail } = req.member;
     const { memName, password } = req.body;
 
@@ -200,22 +207,37 @@ export async function editProfile(req,res) {
         }
 
         if (req.file) {
-            newImagePath = `${memEmail}.jpg`; 
-            
-            queryParts.push(`"mem_image_url" = $${paramIndex++}`); 
+            newImagePath = `${memEmail}.jpg`;
+
+            queryParts.push(`"mem_image_url" = $${paramIndex++}`);
             queryParams.push(newImagePath);
         }
 
         if (queryParts.length === 0 && !req.file) {
             return res.status(400).json({ message: 'No name, password, or image file provided for update.' });
         }
-        
+
         if (queryParts.length > 0) {
             queryParams.push(memEmail);
             const updateQuery = `UPDATE members SET ${queryParts.join(', ')} WHERE "memEmail" = $${paramIndex} RETURNING *`;
-            await database.query(updateQuery, queryParams);
+            const updated = await database.query(updateQuery, queryParams);  // ← เพิ่ม const updated =
+
+            // ออก token ใหม่
+            const updatedMember = updated.rows[0];
+            const theuser = {
+                memEmail: updatedMember.memEmail,
+                memName: updatedMember.memName,
+                dutyId: updatedMember.dutyId
+            };
+            const secret_key = process.env.SECRET_KEY;
+            const token = jwt.sign(theuser, secret_key, { expiresIn: '1h' });
+            res.cookie('token', token, {
+                httpOnly: true,
+                secure: true,
+                sameSite: 'strict'
+            });
         }
-        
+
         let message = '';
         if (queryParts.length > 0 && req.file) {
             message = 'Profile details and image updated successfully.';
@@ -239,35 +261,35 @@ export async function editProfile(req,res) {
     }
 }
 
-export async function LogoutMember(req,res) {
+export async function LogoutMember(req, res) {
     console.log(`GET /logoutMember is Requested`)
-    try{
-        res.clearCookie('token',{
+    try {
+        res.clearCookie('token', {
             httpOnly: true,
             secure: true,
             sameSite: 'strict'
         })
-        res.json({message: `Logout Success`, logout:true})
+        res.json({ message: `Logout Success`, logout: true })
     }
-    catch(err){
+    catch (err) {
         return res.json({
             message: err.message
         })
     }
 }
 
-export async function getAllmember(req,res) {
+export async function getAllmember(req, res) {
     console.log(`GET /members is Requested`)
-    try{
+    try {
         const strQry = `SELECT m.* FROM members m 
                         ORDER BY m."memEmail"`
 
         const result = await database.query(strQry)
         return res.status(200).json(result.rows)
     }
-    catch(err){
+    catch (err) {
         return res.status(500).json({
-            message:err.message
+            message: err.message
         })
     }
 }

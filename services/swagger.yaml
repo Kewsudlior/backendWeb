@@ -1,18 +1,12 @@
 openapi: 3.0.0
 info:
-  title: Hong-Shop
+  title: YimHaikan API
+  description: API สำหรับร้านค้าออนไลน์ YimHaikan
   version: 1.0.0
-  description: API สำหรับจัดการสินค้า (Products), สมาชิก (Members) และตะกร้าสินค้า/คำสั่งซื้อ (Carts/Orders)
+
 servers:
   - url: http://localhost:3000
-
-tags:
-  - name: Products
-    description: การจัดการข้อมูลสินค้าและการค้นหา
-  - name: Members
-    description: การจัดการสมาชิก, การลงทะเบียน, และการยืนยันตัวตน
-  - name: Carts & Orders
-    description: การจัดการตะกร้าสินค้า (Active Cart) และประวัติคำสั่งซื้อ
+    description: Local Development Server
 
 components:
   securitySchemes:
@@ -22,465 +16,850 @@ components:
       name: token
 
   schemas:
-    # --- Product Schemas ---
-    Brand:
+    Member:
       type: object
       properties:
-        brandId: { type: string }
-        brandName: { type: string }
+        memEmail:
+          type: string
+          example: "user@example.com"
+        memName:
+          type: string
+          example: "John"
+        dutyId:
+          type: string
+          enum: [admin, member]
+          example: "member"
+
     ProductType:
       type: object
       properties:
-        pdTypeId: { type: string }
-        pdTypeName: { type: string }
+        pdTypeId:
+          type: string
+          example: "T01"
+        pdTypeName:
+          type: string
+          example: "อุปกรณ์ออกกำลังกาย"
+
     Product:
       type: object
       properties:
-        pdId: { type: string }
-        pdName: { type: string }
-        pdPrice: { type: number }
-        pdRemark: { type: string, nullable: true }
-        pdTypeId: { type: string }
-        brandId: { type: string }
-        brand: { $ref: '#/components/schemas/Brand' }
-        pdt: { $ref: '#/components/schemas/ProductType' }
-    ProductBody:
-      type: object
-      required: [pdId, pdName, pdPrice, pdTypeId, brandId]
-      properties:
-        pdId: { type: string }
-        pdName: { type: string }
-        pdPrice: { type: number }
-        pdTypeId: { type: string }
-        brandId: { type: string }
+        pdId:
+          type: string
+          example: "EE01"
+        pdName:
+          type: string
+          example: "ดัมเบล 1-24 KG."
+        pdPrice:
+          type: number
+          example: 3000
+        pdTypeId:
+          type: string
+          example: "T01"
+        pdRemark:
+          type: string
+          nullable: true
+          example: "รายละเอียดสินค้า"
+        pd_image_url:
+          type: string
+          example: "EE01.png"
+        pdt:
+          type: object
+          properties:
+            pdTypeId:
+              type: string
+            pdTypeName:
+              type: string
 
-    # --- Member Schemas ---
-    MemberRegisterBody:
-      type: object
-      required: [memEmail, memName, password]
-      properties:
-        memEmail: { type: string, format: email }
-        memName: { type: string }
-        password: { type: string, format: password }
-    MemberLoginBody:
-      type: object
-      required: [loginName, password]
-      properties:
-        loginName: { type: string, format: email }
-        password: { type: string, format: password }
-    MemberRoleUpdateBody:
-      type: object
-      required: [memEmail, dutyId]
-      properties:
-        memEmail: { type: string, format: email }
-        dutyId: { type: string, enum: [member, admin] }
-    MemberProfileResponse:
+    Cart:
       type: object
       properties:
-        memEmail: { type: string, format: email }
-        memName: { type: string }
-        dutyId: { type: string, enum: [member, admin] }
-        login: { type: boolean }
+        cartId:
+          type: string
+          example: "202503300001"
+        cusId:
+          type: string
+          example: "user@example.com"
+        cartDate:
+          type: string
+          format: date-time
+        cartCf:
+          type: boolean
+          example: false
+        sqty:
+          type: number
+          example: 3
+        sprice:
+          type: number
+          example: 9000
 
-    # --- Cart & Order Schemas ---
-    CartHeader:
+    CartDetail:
       type: object
       properties:
-        cartId: { type: string }
-        cusId: { type: string, format: email }
-        cartDate: { type: string, format: 'date-time' }
-        cartCf: { type: boolean }
-        sqty: { type: number }
-        sprice: { type: number }
-    CartDetailItem:
-      type: object
-      properties:
-        row_number: { type: integer }
-        pdId: { type: string }
-        pdName: { type: string }
-        qty: { type: number }
-        price: { type: number }
-    CartItemBody:
-      type: object
-      required: [cartId, pdId]
-      properties:
-        cartId: { type: string }
-        pdId: { type: string }
-    CartItemUpdateQtyBody: # <--- เพิ่ม Schema นี้
-      type: object
-      required: [qty]
-      properties:
-        qty: { type: number, minimum: 1, description: "จำนวนสินค้าที่ต้องการอัปเดต" }
-    CartConfirmBody:
-      type: object
-      required: [cartId]
-      properties:
-        cartId: { type: string }
-    AdminHistoryBody:
-      type: object
-      required: [targetEmail]
-      properties:
-        targetEmail: { type: string, format: email }
+        row_number:
+          type: number
+        pdId:
+          type: string
+          example: "EE01"
+        pdName:
+          type: string
+          example: "ดัมเบล 1-24 KG."
+        qty:
+          type: number
+          example: 2
+        price:
+          type: number
+          example: 3000
 
-    # --- Shared Schema ---
-    Error:
+    OrderHistory:
       type: object
       properties:
-        message: { type: string }
+        cartId:
+          type: string
+          example: "202503300001"
+        itemCount:
+          type: number
+          example: 2
+        totalPrice:
+          type: number
+          example: 9000
 
 paths:
-  #PRODUCTS API
-  /products:
-    get:
-      tags: [Products]
-      summary: ดึงข้อมูลสินค้าทั้งหมด
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' }}}}}
-        '500': { description: Server Error, content: { application/json: { schema: { $ref: '#/components/schemas/Error' }}}}
-    post:
-      tags: [Products]
-      summary: (Admin) เพิ่มสินค้าใหม่
-      security:
-        - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/ProductBody' }}}}
-      responses:
-        '201': { description: สร้างสินค้าสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
 
-  /products/{id}:
-    parameters:
-      - { name: id, in: path, required: true, schema: { type: string }}
-    get:
-      tags: [Products]
-      summary: ดึงข้อมูลสินค้าตาม ID
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' }}}}}
-        '404': { description: ไม่พบสินค้า }
-    put:
-      tags: [Products]
-      summary: (Admin) แก้ไขข้อมูลสินค้า และ/หรือ รูปภาพ
-      security:
-        - cookieAuth: []
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                pdName: { type: string }
-                pdPrice: { type: number }
-                pdRemark: { type: string }
-                pdTypeId: { type: string }
-                brandId: { type: string }
-                file: { type: string, format: binary }
-      responses:
-        '200': { description: แก้ไขสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
-        '404': { description: ไม่พบสินค้า }
-    delete:
-      tags: [Products]
-      summary: (Admin) ลบสินค้าตาม ID
-      security:
-        - cookieAuth: []
-      responses:
-        '204': { description: ลบสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
-        '404': { description: ไม่พบสินค้า }
+  # ══════════════════════════════════════════
+  # MEMBERS
+  # ══════════════════════════════════════════
 
-  /products/brands/{id}:
-    get:
-      tags: [Products]
-      summary: ค้นหาสินค้าตาม Brand ID
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string }}
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' }}}}}
-
-  /products/search/{id}:
-    get:
-      tags: [Products]
-      summary: ค้นหาสินค้าจาก ID, ชื่อ, หรือ Remark
-      parameters:
-        - { name: id, in: path, required: true, schema: { type: string }}
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' }}}}}
-  
-  /products/pdtypes: # <--- เพิ่ม Endpoint นี้
-    get:
-      tags: [Products]
-      summary: (Admin) ดึงข้อมูลประเภทสินค้าทั้งหมด
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/ProductType' }}}}}
-
-  /products/brands: # <--- เพิ่ม Endpoint นี้
-    get:
-      tags: [Products]
-      summary: (Admin) ดึงข้อมูลแบรนด์ทั้งหมด
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Brand' }}}}}
-
-  /products/featured: # <--- เพิ่ม Endpoint นี้ (และลบ /products/three)
-    get:
-      tags: [Products]
-      summary: ดึงสินค้าแนะนำ
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Product' }}}}}
-
-  #MEMBERS API
   /members/register:
     post:
       tags: [Members]
-      summary: สมัครสมาชิกใหม่
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MemberRegisterBody' }}}}
-      responses:
-        '201': { description: สมัครสำเร็จ }
-        '409': { description: อีเมลนี้มีในระบบแล้ว }
-
-  /members/login:
-    post:
-      tags: [Members]
-      summary: เข้าสู่ระบบ
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MemberLoginBody' }}}}
-      responses:
-        '200': { description: ล็อกอินสำเร็จ }
-        '401': { description: อีเมลหรือรหัสผ่านไม่ถูกต้อง }
-
-  /members/logout:
-    post: # <--- แก้ไขจาก GET เป็น POST
-      tags: [Members]
-      summary: ออกจากระบบ
-      security:
-        - cookieAuth: []
-      responses:
-        '200': { description: ออกจากระบบสำเร็จ }
-
-  /members/detail:
-    get:
-      tags: [Members]
-      summary: ดึงข้อมูลโปรไฟล์ของตัวเอง
-      security:
-        - cookieAuth: []
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { $ref: '#/components/schemas/MemberProfileResponse' }}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /members/profile:
-    put:
-      tags: [Members]
-      summary: อัปเดตโปรไฟล์ (ชื่อ, รหัสผ่าน, และ/หรือ รูปภาพ)
-      security:
-        - cookieAuth: []
-      requestBody:
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              properties:
-                memName: { type: string }
-                password: { type: string, format: password }
-                file: { type: string, format: binary }
-      responses:
-        '200': { description: อัปเดตสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /members:
-    get:
-      tags: [Members]
-      summary: (Admin) ดึงข้อมูลสมาชิกทั้งหมด
-      security:
-        - cookieAuth: []
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MemberProfileResponse' }}}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
-
-  /members/role:
-    put:
-      tags: [Members]
-      summary: (Admin) เปลี่ยนสิทธิ์สมาชิก
-      security:
-        - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/MemberRoleUpdateBody' }}}}
-      responses:
-        '200': { description: เปลี่ยนสิทธิ์สำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
-        '404': { description: ไม่พบสมาชิก }
-        
-  #CARTS & ORDERS API
-  /carts/chkcart:
-    post:
-      tags: [Carts & Orders]
-      summary: ตรวจสอบตะกร้าที่ยังไม่ยืนยัน
-      security:
-        - cookieAuth: []
-      responses:
-        '200': 
-          description: สถานะตะกร้า
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  cartExist: { type: boolean }
-                  carts: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /carts/addcart:
-    post:
-      tags: [Carts & Orders]
-      summary: สร้างตะกร้าเปล่าใหม่
-      security:
-        - cookieAuth: []
-      responses:
-        '200': { description: สร้างตะกร้าสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /carts/addcartdtl:
-    post:
-      tags: [Carts & Orders]
-      summary: เพิ่ม/อัปเดตสินค้าในตะกร้า (เพิ่มทีละ 1)
-      security:
-        - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CartItemBody' }}}}
-      responses:
-        '200': { description: เพิ่ม/อัปเดตสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '404': { description: ไม่พบสินค้า }
-
-  /carts/confirm/{id}: # <--- แก้ไข Path และ Method
-    post: # <--- แก้ไขจาก PUT เป็น POST
-      tags: [Carts & Orders]
-      summary: ยืนยันตะกร้าสินค้า
-      security:
-        - cookieAuth: []
-      parameters: # <--- เพิ่ม Parameters
-        - { name: id, in: path, required: true, schema: { type: string }, description: "Cart ID ที่จะยืนยัน" }
-      # <--- ลบ RequestBody เดิม
-      responses:
-        '200': { description: ยืนยันสำเร็จ }
-        '400': { description: ยืนยันไม่สำเร็จ (อาจยืนยันไปแล้ว) }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /carts/delcartdtl:
-    delete:
-      tags: [Carts & Orders]
-      summary: ลบรายการสินค้าออกจากตะกร้า
-      security:
-        - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CartItemBody' }}}}
-      responses:
-        '200': { description: ลบรายการสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '404': { description: ไม่พบรายการในตะกร้า }
-
-  /carts/updateqtydtl/{cartId}/{pdId}: # <--- เพิ่ม Endpoint นี้
-    put:
-      tags: [Carts & Orders]
-      summary: อัปเดตจำนวนสินค้าในตะกร้า
-      security:
-        - cookieAuth: []
-      parameters:
-        - { name: cartId, in: path, required: true, schema: { type: string }}
-        - { name: pdId, in: path, required: true, schema: { type: string }}
+      summary: สมัครสมาชิก
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/CartItemUpdateQtyBody'
+              type: object
+              required: [memEmail, memName, password]
+              properties:
+                memEmail:
+                  type: string
+                  example: "user@example.com"
+                memName:
+                  type: string
+                  example: "John"
+                password:
+                  type: string
+                  example: "123456"
       responses:
-        '200': { description: อัปเดตจำนวนสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '404': { description: ไม่พบรายการในตะกร้า }
+        "201":
+          description: สมัครสมาชิกสำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  regist:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      memEmail:
+                        type: string
+                      memName:
+                        type: string
+        "400":
+          description: ข้อมูลไม่ครบ
+        "409":
+          description: Email ซ้ำในระบบ
 
-  /carts/delcart:
+  /members/login:
+    post:
+      tags: [Members]
+      summary: เข้าสู่ระบบ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [loginName, password]
+              properties:
+                loginName:
+                  type: string
+                  example: "user@example.com"
+                  description: "ใช้ email หรือ memName ก็ได้"
+                password:
+                  type: string
+                  example: "123456"
+      responses:
+        "200":
+          description: เข้าสู่ระบบสำเร็จ / ล้มเหลว
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  login:
+                    type: boolean
+                  user:
+                    $ref: "#/components/schemas/Member"
+                  token:
+                    type: string
+
+  /members/logout:
+    post:
+      tags: [Members]
+      summary: ออกจากระบบ (ลบ cookie)
+      responses:
+        "200":
+          description: ออกจากระบบสำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  logout:
+                    type: boolean
+
+  /members/detail:
+    get:
+      tags: [Members]
+      summary: ดึงข้อมูล member จาก cookie token
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: ข้อมูล member ปัจจุบัน
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Member"
+                  - type: object
+                    properties:
+                      login:
+                        type: boolean
+
+  /members/profile:
+    put:
+      tags: [Members]
+      summary: แก้ไขโปรไฟล์ (ชื่อ / รหัสผ่าน / รูป)
+      security:
+        - cookieAuth: []
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                memName:
+                  type: string
+                  example: "NewName"
+                password:
+                  type: string
+                  example: "newpassword"
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: แก้ไขโปรไฟล์สำเร็จ
+        "400":
+          description: ไม่มีข้อมูลที่ต้องการแก้ไข
+
+  /members/role:
+    put:
+      tags: [Members]
+      summary: เปลี่ยน role ของ member (Admin only)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [memEmail, dutyId]
+              properties:
+                memEmail:
+                  type: string
+                  example: "user@example.com"
+                dutyId:
+                  type: string
+                  enum: [admin, member]
+      responses:
+        "200":
+          description: เปลี่ยน role สำเร็จ
+        "400":
+          description: ข้อมูลไม่ถูกต้อง
+        "404":
+          description: ไม่พบ member
+
+  /members:
+    get:
+      tags: [Members]
+      summary: ดึง member ทั้งหมด (Admin only)
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: รายการ member ทั้งหมด
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Member"
+
+  # ══════════════════════════════════════════
+  # PRODUCTS
+  # ══════════════════════════════════════════
+
+  /products:
+    get:
+      tags: [Products]
+      summary: ดึงสินค้าทั้งหมด
+      responses:
+        "200":
+          description: รายการสินค้าทั้งหมด
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+    post:
+      tags: [Products]
+      summary: เพิ่มสินค้าใหม่ (Admin only)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [pdId, pdName, pdPrice, pdTypeId]
+              properties:
+                pdId:
+                  type: string
+                  example: "EE10"
+                pdName:
+                  type: string
+                  example: "ชื่อสินค้า"
+                pdPrice:
+                  type: number
+                  example: 1000
+                pdTypeId:
+                  type: string
+                  example: "T01"
+                pdRemark:
+                  type: string
+                  example: "รายละเอียดสินค้า"
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: เพิ่มสินค้าสำเร็จ
+        "400":
+          description: ไม่มี pdId
+        "500":
+          description: Server Error
+
+  /products/pdtypes:
+    get:
+      tags: [Products]
+      summary: ดึงประเภทสินค้าทั้งหมด
+      responses:
+        "200":
+          description: รายการประเภทสินค้า
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProductType"
+
+  /products/featured:
+    get:
+      tags: [Products]
+      summary: ดึงสินค้า featured 4 รายการแรก
+      responses:
+        "200":
+          description: รายการสินค้า featured
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/search/{keyword}:
+    get:
+      tags: [Products]
+      summary: ค้นหาสินค้าด้วยชื่อ / รหัส / รายละเอียด
+      parameters:
+        - name: keyword
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "ดัมเบล"
+      responses:
+        "200":
+          description: ผลการค้นหา
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+  /products/{id}:
+    get:
+      tags: [Products]
+      summary: ดึงสินค้าตาม ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "EE01"
+      responses:
+        "200":
+          description: ข้อมูลสินค้า
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+
+    put:
+      tags: [Products]
+      summary: แก้ไขสินค้า (Admin only)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "EE01"
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                pdName:
+                  type: string
+                pdPrice:
+                  type: number
+                pdTypeId:
+                  type: string
+                pdRemark:
+                  type: string
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "200":
+          description: แก้ไขสำเร็จ
+        "400":
+          description: ไม่มีข้อมูลที่ต้องการแก้ไข
+        "404":
+          description: ไม่พบสินค้า
+
     delete:
-      tags: [Carts & Orders]
-      summary: ลบตะกร้าสินค้าที่ยังไม่ยืนยัน
+      tags: [Products]
+      summary: ลบสินค้า (Admin only)
       security:
         - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/CartConfirmBody' }}}}
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "EE01"
       responses:
-        '200': { description: ลบตะกร้าสำเร็จ }
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '404': { description: ไม่พบตะกร้า }
-        
-  /carts/getcartbycus:
+        "204":
+          description: ลบสำเร็จ
+        "404":
+          description: ไม่พบสินค้า
+
+  # ══════════════════════════════════════════
+  # CARTS
+  # ══════════════════════════════════════════
+
+  /carts/chkcart:
     post:
-      tags: [Carts & Orders]
-      summary: ดูประวัติคำสั่งซื้อของตัวเอง
+      tags: [Carts]
+      summary: ตรวจสอบตะกร้าที่ยังไม่ยืนยัน
       security:
         - cookieAuth: []
       responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
+        "200":
+          description: ผลการตรวจสอบตะกร้า
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cartExist:
+                    type: boolean
+                  carts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Cart"
+        "401":
+          description: Unauthorized
 
-  /carts/history: # <--- เพิ่ม Endpoint นี้
-    get:
-      tags: [Carts & Orders]
-      summary: ดูประวัติคำสั่งซื้อของตัวเอง (แบบ GET)
-      security:
-        - cookieAuth: []
-      responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-
-  /admin/history:
+  /carts/addcart:
     post:
-      tags: [Carts & Orders]
-      summary: (Admin) ดูประวัติคำสั่งซื้อตาม Email
+      tags: [Carts]
+      summary: สร้างตะกร้าใหม่
       security:
         - cookieAuth: []
-      requestBody: { required: true, content: { application/json: { schema: { $ref: '#/components/schemas/AdminHistoryBody' }}}}
       responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
+        "200":
+          description: สร้างตะกร้าสำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cartOK:
+                    type: boolean
+                  messageAddCart:
+                    type: string
+                    description: "cartId ที่สร้างใหม่"
+                    example: "202503300001"
+        "401":
+          description: Unauthorized
 
-  /admin/orders: # <--- เพิ่ม Endpoint นี้
-    get:
-      tags: [Carts & Orders]
-      summary: (Admin) ดึงคำสั่งซื้อที่ยืนยันแล้วทั้งหมด
+  /carts/addcartdtl:
+    post:
+      tags: [Carts]
+      summary: เพิ่มสินค้าลงตะกร้า (ถ้ามีอยู่แล้วจะเพิ่ม qty)
       security:
         - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartId, pdId]
+              properties:
+                cartId:
+                  type: string
+                  example: "202503300001"
+                pdId:
+                  type: string
+                  example: "EE01"
       responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}}}}
-        '401': { description: ไม่ได้ยืนยันตัวตน }
-        '403': { description: ไม่มีสิทธิ์เข้าถึง }
+        "200":
+          description: เพิ่มสินค้าลงตะกร้าสำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cartDtlOK:
+                    type: boolean
+                  messageAddCartDtl:
+                    type: string
+        "400":
+          description: ข้อมูลไม่ครบ
+        "404":
+          description: ไม่พบสินค้า
 
   /carts/sumcart/{id}:
     get:
-      tags: [Carts & Orders]
-      summary: ดึงผลรวมจำนวนและราคาในตะกร้า
+      tags: [Carts]
+      summary: ดึงยอดรวม qty และราคาของตะกร้า
       security:
         - cookieAuth: []
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string }}
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "202503300001"
       responses:
-        '200': { description: สำเร็จ }
+        "200":
+          description: ยอดรวมตะกร้า
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  qty:
+                    type: number
+                  money:
+                    type: number
 
   /carts/getcart/{id}:
     get:
-      tags: [Carts & Orders]
-      summary: ดึงข้อมูลสรุปของตะกร้า (Header)
+      tags: [Carts]
+      summary: ดึงข้อมูล header ตะกร้า
       security:
         - cookieAuth: []
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string }}
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "202503300001"
       responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartHeader' }}}}}
-  
+        "200":
+          description: ข้อมูลตะกร้า
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cart"
+
   /carts/getcartdtl/{id}:
     get:
-      tags: [Carts & Orders]
-      summary: ดึงรายการสินค้าทั้งหมดในตะกร้า (Details)
+      tags: [Carts]
+      summary: ดึงรายการสินค้าในตะกร้า
       security:
         - cookieAuth: []
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string }}
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "202503300001"
       responses:
-        '200': { description: สำเร็จ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/CartDetailItem' }}}}}
+        "200":
+          description: รายการสินค้าในตะกร้า
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CartDetail"
+
+  /carts/updateqtydtl/{cartId}/{pdId}:
+    put:
+      tags: [Carts]
+      summary: อัปเดตจำนวนสินค้าในตะกร้า
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: cartId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "202503300001"
+        - name: pdId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "EE01"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [qty]
+              properties:
+                qty:
+                  type: number
+                  example: 3
+                  minimum: 1
+      responses:
+        "200":
+          description: อัปเดต qty สำเร็จ
+        "400":
+          description: จำนวนไม่ถูกต้อง
+        "404":
+          description: ไม่พบรายการในตะกร้า
+
+  /carts/delcartdtl:
+    delete:
+      tags: [Carts]
+      summary: ลบสินค้าออกจากตะกร้า
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartId, pdId]
+              properties:
+                cartId:
+                  type: string
+                  example: "202503300001"
+                pdId:
+                  type: string
+                  example: "EE01"
+      responses:
+        "200":
+          description: ลบสินค้าออกจากตะกร้าสำเร็จ
+        "400":
+          description: ข้อมูลไม่ครบ
+        "404":
+          description: ไม่พบตะกร้าหรือสินค้า
+
+  /carts/delcart:
+    delete:
+      tags: [Carts]
+      summary: ลบตะกร้าทั้งหมด (รวม detail)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cartId]
+              properties:
+                cartId:
+                  type: string
+                  example: "202503300001"
+      responses:
+        "200":
+          description: ลบตะกร้าสำเร็จ
+        "400":
+          description: ไม่มี cartId
+        "404":
+          description: ไม่พบตะกร้า
+
+  /carts/confirm/{id}:
+    post:
+      tags: [Carts]
+      summary: ยืนยันตะกร้า (Checkout)
+      security:
+        - cookieAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "202503300001"
+      responses:
+        "200":
+          description: ยืนยันตะกร้าสำเร็จ
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: boolean
+                  message:
+                    type: string
+                  confirmedCart:
+                    type: object
+                    properties:
+                      cartId:
+                        type: string
+                      cartCf:
+                        type: boolean
+        "400":
+          description: ยืนยันไม่สำเร็จ (ยืนยันแล้ว หรือไม่พบ)
+        "401":
+          description: Unauthorized
+
+  /carts/history:
+    get:
+      tags: [Carts]
+      summary: ดึงประวัติการสั่งซื้อของ member ที่ login อยู่
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: ประวัติการสั่งซื้อ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderHistory"
+        "401":
+          description: Unauthorized
+
+  # ══════════════════════════════════════════
+  # ADMIN
+  # ══════════════════════════════════════════
+
+  /admin/orders:
+    get:
+      tags: [Admin]
+      summary: ดึงคำสั่งซื้อทั้งหมด (Admin only)
+      security:
+        - cookieAuth: []
+      responses:
+        "200":
+          description: รายการคำสั่งซื้อทั้งหมด
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/OrderHistory"
+                    - type: object
+                      properties:
+                        memEmail:
+                          type: string
+                          example: "user@example.com"
+
+  /admin/history:
+    post:
+      tags: [Admin]
+      summary: ดูประวัติการสั่งซื้อตาม email (Admin only)
+      security:
+        - cookieAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [targetEmail]
+              properties:
+                targetEmail:
+                  type: string
+                  example: "user@example.com"
+      responses:
+        "200":
+          description: ประวัติการสั่งซื้อของ member ที่ระบุ
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderHistory"
+        "400":
+          description: ไม่มี targetEmail
+        "401":
+          description: Unauthorized

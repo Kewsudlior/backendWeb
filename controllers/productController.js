@@ -8,7 +8,8 @@ const storage = multer.diskStorage({
         cb(null, 'img_pd');
     },
     filename: function (req, file, cb) {
-        const filename = `${req.params.id}.jpg`;
+        const ext = path.extname(file.originalname); // ได้ .png หรือ .jpg
+        const filename = `temp_${Date.now()}${ext}`; // ✅ ชื่อ temp + extension จริง
         cb(null, filename);
     }
 });
@@ -69,11 +70,14 @@ export async function AddNewProduct(req, res) {
         return res.status(400).json({ message: "Product ID (pdId) is required." });
     }
 
-    let newImagePath = `${pdId}.jpg`;
+    const ext = req.file ? path.extname(req.file.originalname) : '.jpg';
+    let newImagePath = `${pdId}${ext}`;
 
     try {
         if (req.file) {
-            newImagePath = req.file.filename;  // ใช้รูปที่อัปโหลด
+            const tempPath = path.join('img_pd', req.file.filename);
+            const finalPath = path.join('img_pd', newImagePath);
+            await fs.rename(tempPath, finalPath);  
         } else {
             const sourcePath = path.join('img_pd', 'default.jpg');
             const destinationPath = path.join('img_pd', newImagePath);
